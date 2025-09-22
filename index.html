@@ -9,35 +9,52 @@
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
 
-<body class="bg-[#00203A] text-white">
+<body class="bg-gray-900 text-white">
     
-    <section class="">
+    <section class="font-sans">
         <div class="flex flex-row justify-evenly h-screen items-center">
             
-            <div class="border-l-2 border-gray-400 pl-4">
-                <h1 class="text-[33px] text-gray-200">Password <br> Generator in <br> JavaScript</h1>
-            </div>
-            <div class="flex flex-col border px-7 py-5 rounded-lg border-gray-500 space-y-5 ">
+            <div class="bg-[#1E2939] rounded-xl px-8 py-6 space-y-5">
+                <div>
+                    <h1 class="text-[22px] text-[#e1eeff]">Random Password Generator</h1>
+                    <h1 class="text-[15px] text-[#9eaabb]">Quickly generate secure passwords. Choose length and character sets, then click Generate.</h1>
+                </div>
+                <div class="flex flex-col space-y-5">
 
-                <h1 class="text-[22px]">Password Generator</h1>
-                <label for="" class="flex flex-row justify-between items-center bg-white rounded-md pr-2 pl-3 py-1 w-70">
-                    <input type="text" class="text-black focus:outline-none w-full" placeholder="Password">
-                    <i class="fa-solid fa-copy text-[#00467f]"></i>
-                </label>
-                <button class="border border-gray-500">
-                    <i class="fa-solid fa-bolt"></i>
-                    Generate Password
-                </button>
+                    <!-- Length range -->
+                    <label class="flex flex-row justify-between items-center bg-[#071428] text-white rounded-lg pr-3 pl-4 py-2.5 w-full">
+                        <p id="password">Password</p>
+                        <p class="hover:cursor-pointer" id="copyBtn">
+                        Copy</p>
+                    </label>
+                    <!-- Options -->
+                    <label class="flex flex-col space-y-3">
+                        <p>Password length : <span id="lengVal">10</span></p>
+                        <input type="range" id="rangeInp" min="6" max="30" value="10" class="hover:cursor-pointer">
+                    </label>
+                    <label class="flex flex-row text-center w-40 hover:cursor-pointer">
+                        <input type="checkbox" class="w-4" id="incldNum" checked>
+                        <span class="text-gray-300 pl-2  hover:cursor-pointer">Include numbers</span>
+                    </label>
+                    <label class="flex flex-row text-center w-40">
+                        <input type="checkbox" class="w-4" id="incldSym" checked>
+                        <span class="text-gray-300 pl-2  hover:cursor-pointer">Include symbols</span>
+                    </label>
 
+                </div>
+                <!-- Button -->
+                <div class="text-center">
+                    <button id="gnrtPasswBtn" class="bg-[#7c3aed] text-sm border border-gray-500 rounded-md px-4 py-2 hover:cursor-pointer transition duration-500 ease-in-out hover:scale-105">
+                        <i class="fa-solid fa-bolt"></i>
+                        Generate Password
+                    </button>
+                </div>
             </div>
 
         </div>
     </section>
     
-    
-    <!-- <script src="https://unpkg.com/@supabase/supabase-js@2"></script> -->
     <script src="app.js"></script>
 </body>
 
 </html>
-<!-- bg-gradient-to-r from-[#8d8d8d] to-[#dcdcdc] bg-clip-text text-transparent -->

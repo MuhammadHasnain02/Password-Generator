@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Random Password Generator</title>
+  <style>
+    :root{--bg:#0f172a;--card:#0b1220;--accent:#7c3aed;--muted:#94a3b8;--white:#e6eef8}
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,Arial}
+    body{margin:0;min-height:100vh;display:grid;place-items:center;background:linear-gradient(180deg,#071023 0%, #071428 100%);color:var(--white)}
+    .card{width:100%;max-width:760px;background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));padding:26px;border-radius:14px;box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+    h1{margin:0 0 8px;font-size:20px}
+    p.lead{margin:0 0 18px;color:var(--muted)}
+    .row{display:flex;gap:12px;align-items:center}
+    .controls{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:14px}
+    label{display:flex;flex-direction:column;font-size:13px}
+    input[type="range"]{width:100%}
+    .switch{display:inline-flex;align-items:center;gap:8px}
+    .output{display:flex;gap:8px;align-items:center;margin-top:18px}
+    .outbox{flex:1;background:#071428;padding:12px;border-radius:8px;min-height:48px;display:flex;align-items:center;justify-content:space-between}
+    .btn{background:var(--accent);border:none;color:white;padding:10px 14px;border-radius:8px;cursor:pointer}
+    .btn.secondary{background:transparent;border:1px solid rgba(255,255,255,0.06)}
+    .muted{color:var(--muted);font-size:13px}
+    .strength{height:10px;border-radius:6px;background:#072033;overflow:hidden}
+    .strength > i{display:block;height:100%;width:0%;transition:width 250ms ease}
+    .flex{display:flex;gap:8px;align-items:center}
+    footer{margin-top:12px;color:var(--muted);font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Random Password Generator</h1>
+    <p class="lead">Quickly generate secure passwords. Choose length and character sets, then click Generate.</p>
+
+    <!-- Password display + actions -->
+    <div class="output">
+      <div class="outbox" id="outbox">
+        <code id="password" style="font-family:ui-monospace, SFMono-Regular,Menlo, monospace; font-size:14px; color:var(--white);">Your-Generated-Password</code>
+        <div class="flex">
+          <button class="btn secondary" id="copyBtn">Copy</button>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <button class="btn" id="generateBtn">Generate</button>
+        <button class="btn secondary" id="randomBtn" title="Regenerate quickly">Regenerate</button>
+      </div>
+    </div>
+
+    <!-- Options -->
+    <div class="controls">
+      <label>
+        Password length: <span id="lenVal">16</span>
+        <input type="range" id="length" min="6" max="64" value="16">
+      </label>
+
+      <label class="switch">
+        <span class="muted">Include symbols</span>
+        <input type="checkbox" id="symbols" checked>
+      </label>
+
+      <label class="switch">
+        <span class="muted">Include numbers</span>
+        <input type="checkbox" id="numbers" checked>
+      </label>
+
+      <label class="switch">
+        <span class="muted">Include uppercase</span>
+        <input type="checkbox" id="upper" checked>
+      </label>
+
+      <label class="switch">
+        <span class="muted">Include lowercase</span>
+        <input type="checkbox" id="lower" checked>
+      </label>
+
+      <label class="switch">
+        <span class="muted">Avoid ambiguous (O,0,l,1)</span>
+        <input type="checkbox" id="avoid" checked>
+      </label>
+    </div>
+
+    <!-- Strength indicator -->
+    <div style="margin-top:14px">
+      <div class="muted">Strength</div>
+      <div class="strength" aria-hidden>
+        <i id="strengthBar"></i>
+      </div>
+    </div>
+
+    <footer>
+      Tip: Use a long passphrase or store generated passwords in a password manager.
+    </footer>
+  </div>
+
+  <script>
+    // Character sets
+    const sets = {
+      lower: 'abcdefghijklmnopqrstuvwxyz',
+      upper: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      numbers: '0123456789',
+      symbols: '!@#$%^&*()_+[]{}|;:,.<>?'
+    };
+
+    // Elements
+    const lengthEl = document.getElementById('length');
+    const lenVal = document.getElementById('lenVal');
+    const pwEl = document.getElementById('password');
+    const generateBtn = document.getElementById('generateBtn');
+    const randomBtn = document.getElementById('randomBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const strengthBar = document.getElementById('strengthBar');
+
+    // Options
+    const symbolsEl = document.getElementById('symbols');
+    const numbersEl = document.getElementById('numbers');
+    const upperEl = document.getElementById('upper');
+    const lowerEl = document.getElementById('lower');
+    const avoidEl = document.getElementById('avoid');
+
+    // Update length label
+    lengthEl.addEventListener('input', ()=>{ lenVal.textContent = lengthEl.value; updatePassword(); });
+
+    // Basic entropy-based strength estimator (visual only)
+    function updateStrength(password) {
+      // estimate entropy = log2(charsetSize^length) = length * log2(charsetSize)
+      let charsetSize = 0;
+      if (lowerEl.checked) charsetSize += sets.lower.length;
+      if (upperEl.checked) charsetSize += sets.upper.length;
+      if (numbersEl.checked) charsetSize += sets.numbers.length;
+      if (symbolsEl.checked) charsetSize += sets.symbols.length;
+      if (avoidEl.checked) {
+        // remove ambiguous characters from our estimate
+        charsetSize -= 4; // rough adjustment (O,0,l,1)
+      }
+      if (charsetSize < 2) charsetSize = 2;
+      const entropy = lengthEl.value * Math.log2(charsetSize);
+
+      // map entropy to percentage for the visual bar (0..100)
+      const percent = Math.min(100, Math.round((entropy / 128) * 100));
+      strengthBar.style.width = percent + '%';
+      // color the bar by width using inline style
+      if (percent < 30) strengthBar.style.background = 'linear-gradient(90deg,#ff595e,#ff8a8a)';
+      else if (percent < 60) strengthBar.style.background = 'linear-gradient(90deg,#ffb86b,#ffd59e)';
+      else strengthBar.style.background = 'linear-gradient(90deg,#7ef0a4,#03c988)';
+    }
+
+    // Build character pool based on options
+    function buildPool() {
+      let pool = '';
+      if (lowerEl.checked) pool += sets.lower;
+      if (upperEl.checked) pool += sets.upper;
+      if (numbersEl.checked) pool += sets.numbers;
+      if (symbolsEl.checked) pool += sets.symbols;
+      if (avoidEl.checked) {
+        pool = pool.replace(/[O0l1]/g, '');
+      }
+      // fallback when nothing selected
+      if (!pool) pool = sets.lower + sets.upper + sets.numbers;
+      return pool;
+    }
+
+    // Secure random integer using Web Crypto
+    function randInt(max) {
+      const u = new Uint32Array(1);
+      window.crypto.getRandomValues(u);
+      return u[0] % max;
+    }
+
+    // Generate password
+    function generatePassword() {
+      const pool = buildPool();
+      const len = parseInt(lengthEl.value, 10);
+      let pw = '';
+
+      for (let i = 0; i < len; i++) {
+        pw += pool.charAt(randInt(pool.length));
+      }
+      return pw;
+    }
+
+    // Update displayed password and strength
+    function updatePassword() {
+      const pw = generatePassword();
+      pwEl.textContent = pw;
+      updateStrength(pw);
+    }
+
+    // Copy to clipboard
+    copyBtn.addEventListener('click', async ()=>{
+      try {
+        await navigator.clipboard.writeText(pwEl.textContent);
+        copyBtn.textContent = 'Copied!';
+        setTimeout(()=> copyBtn.textContent = 'Copy', 1400);
+      } catch (err) {
+        copyBtn.textContent = 'Failed';
+        setTimeout(()=> copyBtn.textContent = 'Copy', 1400);
+      }
+    });
+
+    // Wire up buttons and option changes
+    generateBtn.addEventListener('click', updatePassword);
+    randomBtn.addEventListener('click', updatePassword);
+    [symbolsEl,numbersEl,upperEl,lowerEl,avoidEl].forEach(el=>el.addEventListener('change', updatePassword));
+
+    // First render
+    updatePassword();
+  </script>
+</body>
+</html>
